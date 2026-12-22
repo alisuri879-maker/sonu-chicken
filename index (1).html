@@ -1,0 +1,89 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sonu Fresh Chicken</title>
+<style>:root{--b:#fff7f2;--c:#fff;--t:#231815;--a:#c2361b;--l:#eaddd6;color-scheme:light dark}@media(prefers-color-scheme:dark){:root{--b:#181210;--c:#251c19;--t:#f5ebe7;--l:#40312c}}
+*{box-sizing:border-box}body{margin:0;background:var(--b);color:var(--t);font:16px system-ui}main{max-width:520px;margin:auto;padding:12px}
+header{background:linear-gradient(135deg,#a5230f,#e0562b);color:#fff;border-radius:18px;padding:18px}.c{background:var(--c);border:1px solid var(--l);border-radius:14px;padding:12px;margin:10px 0}
+button,input{font:inherit;padding:9px 12px;border-radius:9px;border:1px solid var(--l);background:var(--c);color:var(--t)}input{width:100%;margin:4px 0}.p{background:var(--a);color:#fff}</style></head><body><main>
+<header><h2 style="margin:0">🍗 Sonu Fresh Chicken</h2></header><p><button data-a="lang">বাংলা / English</button> <button data-a="mode" id="mode"></button></p><div id="f"></div><div id="v">Loading…</div><input type="file" id="pic" accept="image/*" hidden></main>
+<script type="module">
+const U='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+const {initializeApp}=await import(U+'app.js'),A=await import(U+'auth.js'),F=await import(U+'firestore.js');
+const app=initializeApp({apiKey:"AIzaSyCHJUzJWfahyCEpKVkumJ9c0KXkaBOMf_I",authDomain:"sonu-chicken-shop.firebaseapp.com",projectId:"sonu-chicken-shop",storageBucket:"sonu-chicken-shop.firebasestorage.app",messagingSenderId:"706657215939",appId:"1:706657215939:web:ad154c28d816bb2c834976"});
+const auth=A.getAuth(app),db=F.getFirestore(app),col=n=>F.collection(db,n),ref=(n,i)=>F.doc(db,n,i);
+let lang='bn',owner=false,login=false,P=[],O=[],C={},S=[],X=[],shop={fee:40,tel:''},cart={},subs=[];
+const $=i=>document.getElementById(i),T=(b,e)=>lang=='bn'?b:e,val=i=>$(i).value.trim(),
+esc=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),
+N=()=>T(['অপেক্ষায়','গ্রহণ করা হয়েছে','প্রস্তুত হচ্ছে','রাস্তায় আছে','পৌঁছে গেছে','বাতিল'],['Pending','Accepted','Preparing','On the way','Delivered','Cancelled']),
+inp=(id,l,v='')=>`<input id="${id}" placeholder="${l}" value="${esc(v)}">`,
+btn=(a,l,i='')=>`<button data-a="${a}" data-i="${esc(i)}">${l}</button>`,
+items=o=>o.items.map(x=>`${esc(x.n)} ${Number(x.q)} kg`).join(', ');
+const fail=e=>alert(T('সমস্যা হয়েছে: ','Error: ')+(e.code||e.message));
+function watch(q,cb){subs.push(F.onSnapshot(q,s=>{cb(s);draw()},fail))}
+A.onAuthStateChanged(auth,u=>{
+if(!u){A.signInAnonymously(auth).catch(fail);return}
+subs.forEach(f=>f());subs=[];owner=!u.isAnonymous;login=false;O=[];C={};S=[];X=[];
+const list=s=>s.docs.map(d=>({id:d.id,...d.data()}));
+watch(col('products'),s=>P=list(s));
+watch(ref('config','shop'),s=>Object.assign(shop,s.data()));
+let first=true;
+watch(owner?col('orders'):F.query(col('orders'),F.where('uid','==',u.uid)),s=>{
+if(owner&&!first&&s.docChanges().some(c=>c.type=='added'))alarm();first=false;O=list(s).sort((a,b)=>b.t-a.t)});
+if(owner){watch(col('costs'),s=>s.docs.forEach(d=>C[d.id]=d.data().co));watch(col('sales'),s=>S=list(s));watch(col('expenses'),s=>X=list(s))}
+});
+function alarm(){try{const a=new AudioContext(),o=a.createOscillator();o.connect(a.destination);o.start();o.stop(a.currentTime+1.5)}catch(e){}navigator.vibrate?.([500,200,500])}
+function draw(){
+const keep={};document.querySelectorAll('input:not([type=file])').forEach(e=>keep[e.id]=e.value);
+$('mode').textContent=owner?T('লগআউট','Log out'):login?T('ফিরে যান','Back'):T('মালিক লগইন','Owner login');
+let h='';
+if(login)h=`<div class="c">${inp('em','Email')}<input id="pw" type="password" placeholder="Password">${btn('in','Login')}</div>`;
+else if(!owner){
+let tot=0;
+h=P.map(p=>{const q=cart[p.id]||0;tot+=q*p.pr;return `<div class="c">${pimg(p)}<b>${esc(p.n)}</b> ৳${Number(p.pr)}/kg<br>${p.on&&p.st>0?btn('minus','−',p.id)+` ${q} kg `+btn('plus','+',p.id):T('স্টক আউট','Out of stock')}</div>`}).join('')
++`<div class="c">${inp('nm',T('নাম','Name'))}${inp('ph',T('মোবাইল','Mobile'))}${inp('ad',T('ঠিকানা','Address'))}<p>${T('ডেলিভারি সহ','With delivery')}: ৳${tot?tot+shop.fee:0}</p><button class="p" data-a="order">${T('অর্ডার করুন (ক্যাশ অন ডেলিভারি)','Order (cash on delivery)')}</button></div>`
++(shop.tel?`<div class="c">📞 <a href="tel:${esc(shop.tel)}">${esc(shop.tel)}</a></div>`:'')
++O.map(o=>`<div class="c"><b>${N()[o.s]}</b><br>${items(o)}<br>৳${Number(o.tot)}${o.eta&&o.s>0&&o.s<4?`<br>${T('আনুমানিক সময়','Estimated')}: ${Number(o.eta)} ${T('মিনিট','min')}`:''}</div>`).join('');
+}else{
+const d=S.filter(s=>s.done),sum=(a,k)=>a.reduce((n,x)=>n+x[k],0),net=sum(d,'rev')-sum(d,'cost')-sum(X,'amt');
+h=`<div class="c">${T('বিক্রি','Sold')}: ${sum(d,'kg')} kg, ৳${sum(d,'rev')}<br>${T('খরচ','Expenses')}: ৳${sum(X,'amt')}<br><b>${net<0?T('লস','Loss'):T('লাভ','Profit')}: ৳${Math.abs(net)}</b>${inp('ex',T('নতুন খরচ (টাকা)','New expense'))}${btn('ex',T('যোগ','Add'))}</div>`
++O.map(o=>`<div class="c"><b>${esc(o.nm)}</b> (${N()[o.s]})<br>${esc(o.ph)}, ${esc(o.ad)}<br>${items(o)}: ৳${Number(o.tot)}<br>${o.s==0?inp('eta'+o.id,T('কত মিনিট','Minutes'),45)+btn('acc',T('গ্রহণ','Accept'),o.id)+btn('rej',T('বাতিল','Reject'),o.id):o.s<4?btn('next','→ '+N()[o.s+1],o.id):''}</div>`).join('')
++P.map(p=>`<div class="c">${pimg(p)}<b>${esc(p.n)}</b> ${Number(p.st)} kg<br>${btn('photo',T('📷 ছবি দিন','📷 Add photo'),p.id)}<br>${T('বিক্রি দাম','Price')}${inp('pr'+p.id,'',p.pr)}${T('কেনা দাম','Cost')}${inp('co'+p.id,'',C[p.id]??'')}${T('স্টক','Stock')}${inp('st'+p.id,'',p.st)}${btn('save',T('সেভ','Save'),p.id)}${btn('on',p.on?T('স্টক আউট করুন','Mark out'):T('চালু করুন','Mark in'),p.id)}</div>`).join('')
++`<div class="c">${inp('new',T('নতুন পণ্যের নাম','New product name'))}${btn('new',T('পণ্য যোগ','Add product'))}<hr>${inp('tel',T('দোকানের ফোন','Shop phone'),shop.tel)}${inp('fee',T('ডেলিভারি চার্জ','Delivery charge'),shop.fee)}${btn('shop',T('সেভ','Save'))}</div>`;
+}
+$('v').innerHTML=h;for(const k in keep)if($(k))$(k).value=keep[k];
+}
+const pimg=p=>p.img?`<img src="${esc(p.img)}" alt="" style="width:100%;max-height:200px;object-fit:cover;border-radius:10px;display:block;margin-bottom:8px">`:'';
+let picId='';
+$('pic').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+try{const m=await createImageBitmap(f),k=Math.min(1,600/Math.max(m.width,m.height)),c=document.createElement('canvas');
+c.width=Math.round(m.width*k);c.height=Math.round(m.height*k);c.getContext('2d').drawImage(m,0,0,c.width,c.height);
+await F.updateDoc(ref('products',picId),{img:c.toDataURL('image/jpeg',.75)});alert(T('ছবি সেভ হয়েছে','Photo saved'))}catch(err){fail(err)}};
+const num=i=>{const n=Number(val(i));if(!(n>=0))throw new Error(T('সঠিক সংখ্যা দিন','Enter a valid number'));return n};
+async function act(a,i){
+const p=P.find(x=>x.id==i),o=O.find(x=>x.id==i);
+if(a=='lang')lang=lang=='bn'?'en':'bn';
+if(a=='mode'){if(owner)return A.signOut(auth);login=!login}
+if(a=='in')return A.signInWithEmailAndPassword(auth,val('em'),$('pw').value);
+if(a=='plus')cart[i]=Math.min(p.st,(cart[i]||0)+.5);
+if(a=='minus')cart[i]=Math.max(0,(cart[i]||0)-.5);
+if(a=='order'){
+const it=P.filter(x=>cart[x.id]>0&&x.on).map(x=>({id:x.id,n:x.n,q:cart[x.id],pr:x.pr}));
+if(!it.length||!val('nm')||!val('ph')||!val('ad'))return alert(T('পণ্য, নাম, নম্বর ও ঠিকানা দিন','Add items, name, mobile and address'));
+await F.addDoc(col('orders'),{uid:auth.currentUser.uid,nm:val('nm'),ph:val('ph'),ad:val('ad'),items:it,tot:it.reduce((s,x)=>s+x.q*x.pr,shop.fee),s:0,t:Date.now()});
+cart={};alert(T('অর্ডার পাঠানো হয়েছে','Order sent'))}
+if(a=='acc'){const eta=num('eta'+i);await F.runTransaction(db,async t=>{
+if((await t.get(ref('orders',i))).data().s!==0)return;
+const rows=[];for(const x of o.items){const d=(await t.get(ref('products',x.id))).data(),q=Number(x.q);
+if(!d||!(q>0)||q>d.st)throw new Error(T('স্টক যথেষ্ট নেই','Not enough stock'));
+if(C[x.id]==null)throw new Error(T('আগে কেনা দাম সেভ করুন','Save the cost price first'));rows.push({x,d,q})}
+let kg=0,rev=0,cost=0;const it=rows.map(({x,d,q})=>{t.update(ref('products',x.id),{st:d.st-q});kg+=q;rev+=q*d.pr;cost+=q*C[x.id];return{id:x.id,n:d.n,q,pr:d.pr}});
+t.update(ref('orders',i),{s:1,eta,items:it,tot:rev+shop.fee});t.set(ref('sales',i),{kg,rev:rev+shop.fee,cost,done:false})})}
+if(a=='rej')await F.updateDoc(ref('orders',i),{s:5});
+if(a=='next'){await F.updateDoc(ref('orders',i),{s:o.s+1});if(o.s>=3)await F.updateDoc(ref('sales',i),{done:true})}
+if(a=='save'){const pr=num('pr'+i),co=num('co'+i),st=num('st'+i);await F.updateDoc(ref('products',i),{pr,st});await F.setDoc(ref('costs',i),{co});alert('OK')}
+if(a=='photo'){picId=i;$('pic').click();return}
+if(a=='on')await F.updateDoc(ref('products',i),{on:!p.on});
+if(a=='new'&&val('new')){await F.addDoc(col('products'),{n:val('new'),pr:0,st:0,on:false});$('new').value=''}
+if(a=='ex'){const amt=num('ex');await F.addDoc(col('expenses'),{amt,t:Date.now()});$('ex').value=''}
+if(a=='shop'){await F.setDoc(ref('config','shop'),{tel:val('tel'),fee:num('fee')});alert('OK')}
+draw()}
+document.onclick=e=>{const b=e.target.closest('button');if(b)act(b.dataset.a,b.dataset.i).catch(fail)};
+</script></body></html>
