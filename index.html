@@ -90,6 +90,7 @@ return `<div style="text-align:center">${img}<b>₹${Number(o.tot)}</b><br><smal
 const badge=o=>o.paid?(o.via=='cash'?'💵 '+T('ক্যাশ পেয়েছি','Cash received'):'✅ '+T('অনলাইনে পেয়েছি','Paid online')):o.claim?'🟡 '+T('অনলাইনে পে করেছে বলছে, মিলিয়ে নিন','Says paid online, please check')+' · '+when(o.claim):'🔴 '+T('টাকা বাকি','Unpaid');
 const waNum=t=>{const d=String(t).replace(/\D/g,'');return d.length==10?'91'+d:d};
 const ICONS={"home": "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10", "orders": "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6", "stock": "M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8", "report": "M4 20V11M10 20V4M16 20v-7M22 20H2", "set": "M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6", "cart": "M3 4h2l2 11h11l2-8H6M9 20h.01M17 20h.01", "me": "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-4 4-6 8-6s7 2 8 6"},ic=k=>`<i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS[k]}"/></svg></i>`;
+function toast(m){const d=document.createElement('div');d.textContent=m;d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:110px;z-index:60;background:#0f766e;color:#fff;padding:12px 22px;border-radius:99px;font-weight:700;white-space:nowrap';document.body.append(d);setTimeout(()=>d.remove(),2000)}
 function draw(){
 brand();
 document.documentElement.dataset.t=theme;document.documentElement.style.setProperty('--a',shop.color||'#D95D39');
@@ -178,7 +179,7 @@ let kg=0,rev=0,cost=0;const it=rows.map(({x,d,q})=>{t.update(ref('products',x.id
 t.update(ref('orders',i),{s:1,eta,items:it,tot:bill(it).tot});t.set(ref('sales',i),{kg,rev:bill(it).tot,cost,done:false,t:o.t})})}
 if(a=='rej')await F.updateDoc(ref('orders',i),{s:5});
 if(a=='next'){await F.updateDoc(ref('orders',i),{s:o.s+1});if(o.s>=3)await F.updateDoc(ref('sales',i),{done:true})}
-if(a=='save'){const pr=num('pr'+i),co=num('co'+i),st=num('st'+i);await F.updateDoc(ref('products',i),{n:val('pn'+i)||p.n,pr,st});await F.setDoc(ref('costs',i),{co});alert('OK')}
+if(a=='save'){const pr=num('pr'+i),co=num('co'+i),st=num('st'+i);await F.updateDoc(ref('products',i),{n:val('pn'+i)||p.n,pr,st});await F.setDoc(ref('costs',i),{co});toast(T('সেভ হয়েছে ✅','Saved ✅'))}
 if(a=='photo'){picId=i;$('pic').click();return}
 if(a=='eye')showPw=!showPw;
 if(a=='forgot'){if(!val('em'))return alert(T('আগে Email লিখুন','Enter your email first'));await A.sendPasswordResetEmail(auth,val('em'));return alert(T('অ্যাকাউন্ট থাকলে reset link পাঠানো হয়েছে। Spam-ও দেখুন।','If the account exists, a reset link was sent. Check spam too.'))}
@@ -217,7 +218,7 @@ if(a=='odel'){if(!confirm(T('এই অর্ডার ও তার হিস�
 if(a=='on')await F.updateDoc(ref('products',i),{on:!p.on});
 if(a=='new'&&val('new')){await F.addDoc(col('products'),{n:val('new'),pr:0,st:0,on:false});$('new').value=''}
 if(a=='ex'){const amt=num('ex');await F.addDoc(col('expenses'),{amt,t:Date.now()});$('ex').value=''}
-if(a=='shop'){await F.setDoc(ref('config','shop'),{name:val('sname'),tel:val('tel'),upi:val('upi'),fee:num('fee'),off:Math.min(90,num('off')),freekg:num('freekg'),target:num('target')},{merge:true});alert('OK')}
+if(a=='shop'){await F.setDoc(ref('config','shop'),{name:val('sname'),tel:val('tel'),upi:val('upi'),fee:num('fee'),off:Math.min(90,num('off')),freekg:num('freekg'),target:num('target')},{merge:true});toast(T('সেভ হয়েছে ✅','Saved ✅'))}
 draw()}
 document.oninput=e=>{if(e.target.id!='q')return;const q=e.target.value.toLowerCase();document.querySelectorAll('.pc').forEach(c=>c.hidden=!c.dataset.n.includes(q))};
 let ver=null;
